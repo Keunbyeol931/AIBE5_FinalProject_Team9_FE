@@ -51,3 +51,593 @@ select {
   background: var(--color-border);
   border-radius: 3px;
 }
+
+/* ============================================================
+   미니게임 호러 연출 (CCTV / 글리치 / 노이즈)
+   ============================================================ */
+
+/* 풀스크린 호러 백드롭 - 노이즈 + 스캔라인 */
+.mg-horror-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #050505;
+  overflow: auto;
+  isolation: isolate;
+}
+
+.mg-horror-backdrop::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.02) 0,
+      rgba(255, 255, 255, 0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mg-horror-backdrop::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.7) 100%);
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: multiply;
+}
+
+/* 노이즈 텍스처 (SVG 인라인) */
+.mg-noise {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: mg-noise-shift 0.2s steps(3) infinite;
+}
+
+@keyframes mg-noise-shift {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-3px, 1px); }
+  66% { transform: translate(2px, -2px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* 콘텐츠 컨테이너 */
+.mg-content {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 24px 40px;
+  color: #e8e8e8;
+  font-family: 'Courier New', monospace;
+}
+
+/* CCTV 프레임 카드 */
+.mg-cctv-frame {
+  position: relative;
+  border: 2px solid rgba(220, 38, 38, 0.4);
+  background: linear-gradient(180deg, rgba(15, 15, 15, 0.95), rgba(8, 8, 8, 0.98));
+  box-shadow:
+    0 0 0 1px rgba(220, 38, 38, 0.15),
+    0 0 40px rgba(220, 38, 38, 0.15) inset,
+    0 30px 80px rgba(0, 0, 0, 0.8);
+  max-width: 720px;
+  width: 100%;
+  padding: 32px 28px;
+}
+
+.mg-cctv-frame::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  border: 1px solid rgba(220, 38, 38, 0.15);
+  pointer-events: none;
+}
+
+/* CCTV 코너 마커 */
+.mg-cctv-frame::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 18px;
+  height: 18px;
+  border-top: 3px solid #dc2626;
+  border-left: 3px solid #dc2626;
+}
+
+.mg-corner-tr,
+.mg-corner-bl,
+.mg-corner-br {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.mg-corner-tr { top: -1px; right: -1px; border-top: 3px solid #dc2626; border-right: 3px solid #dc2626; }
+.mg-corner-bl { bottom: -1px; left: -1px; border-bottom: 3px solid #dc2626; border-left: 3px solid #dc2626; }
+.mg-corner-br { bottom: -1px; right: -1px; border-bottom: 3px solid #dc2626; border-right: 3px solid #dc2626; }
+
+/* REC 배지 (헤더 우상단 영역) */
+.mg-rec-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: #fca5a5;
+  font-family: 'Courier New', monospace;
+}
+
+.mg-rec-dot {
+  width: 8px;
+  height: 8px;
+  background: #ef4444;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ef4444;
+  animation: mg-rec-blink 1.2s infinite;
+}
+
+@keyframes mg-rec-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.2; }
+}
+
+/* CAM 코드 (좌상단) */
+.mg-cam-code {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: #fca5a5;
+  font-family: 'Courier New', monospace;
+}
+
+/* 글리치 텍스트 */
+.mg-glitch {
+  position: relative;
+  display: inline-block;
+  color: #f5f5f5;
+  text-shadow:
+    1px 0 0 rgba(239, 68, 68, 0.6),
+    -1px 0 0 rgba(56, 189, 248, 0.4);
+  animation: mg-glitch-shake 4s infinite;
+}
+
+@keyframes mg-glitch-shake {
+  0%, 92%, 100% { transform: translate(0, 0); text-shadow: 1px 0 0 rgba(239, 68, 68, 0.6), -1px 0 0 rgba(56, 189, 248, 0.4); }
+  93% { transform: translate(-2px, 1px); text-shadow: -2px 0 0 rgba(239, 68, 68, 0.8), 2px 0 0 rgba(56, 189, 248, 0.6); }
+  94% { transform: translate(2px, -1px); text-shadow: 2px 0 0 rgba(239, 68, 68, 0.8), -2px 0 0 rgba(56, 189, 248, 0.6); }
+  95% { transform: translate(-1px, 0); }
+  96% { transform: translate(1px, 1px); }
+}
+
+/* 타이머 (우상단 풀스크린 고정) */
+.mg-timer {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: 'Courier New', monospace;
+}
+
+.mg-timer-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #fca5a5;
+  margin-bottom: 4px;
+}
+
+.mg-timer-display {
+  font-size: 36px;
+  font-weight: 700;
+  color: #f5f5f5;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 14px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.mg-timer-danger {
+  color: #ef4444;
+  border-color: #ef4444;
+  text-shadow: 0 0 20px #ef4444;
+  animation: mg-timer-pulse 0.8s infinite;
+}
+
+@keyframes mg-timer-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+/* 위험 시 화면 빨간 비네트 */
+.mg-danger-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 200px 40px rgba(220, 38, 38, 0.35);
+  animation: mg-vignette-pulse 1s infinite;
+}
+
+@keyframes mg-vignette-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* 오답 패널티 - 화면 전체 흔들림 + 빨간 플래시 */
+.mg-shake {
+  animation: mg-shake-anim 0.5s;
+}
+
+@keyframes mg-shake-anim {
+  0% { transform: translate(0, 0); }
+  10% { transform: translate(-8px, 4px); }
+  20% { transform: translate(7px, -3px); }
+  30% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -2px); }
+  50% { transform: translate(-4px, 2px); }
+  60% { transform: translate(3px, -1px); }
+  70% { transform: translate(-2px, 1px); }
+  80% { transform: translate(1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+.mg-red-flash {
+  position: fixed;
+  inset: 0;
+  background: rgba(239, 68, 68, 0.3);
+  pointer-events: none;
+  z-index: 200;
+  animation: mg-flash-anim 0.4s;
+}
+
+@keyframes mg-flash-anim {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 단계 진행 인디케이터 */
+.mg-stage-indicator {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+.mg-stage-dot {
+  width: 36px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+}
+
+.mg-stage-dot.active {
+  background: #dc2626;
+  box-shadow: 0 0 8px #dc2626;
+}
+
+.mg-stage-dot.done {
+  background: rgba(220, 38, 38, 0.5);
+}
+
+/* 시도 횟수 (X 표시) */
+.mg-attempts {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.mg-attempt-dot {
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: transparent;
+}
+
+.mg-attempt-dot.used {
+  color: #ef4444;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* 버튼 - 호러 톤 */
+.mg-btn {
+  background: transparent;
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  color: #fca5a5;
+  padding: 12px 32px;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.mg-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.15);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(220, 38, 38, 0.4);
+}
+
+.mg-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.mg-btn-primary {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.mg-btn-primary:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.4);
+  box-shadow: 0 0 24px rgba(220, 38, 38, 0.6);
+}
+
+/* 입력 필드 */
+.mg-input {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  color: #f5f5f5;
+  font-family: 'Courier New', monospace;
+  font-size: 22px;
+  text-align: center;
+  padding: 10px;
+  width: 48px;
+  height: 56px;
+  caret-color: #ef4444;
+}
+
+.mg-input:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+}
+
+/* 픽셀 강아지 (초코) */
+.mg-pixel-dog {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 90;
+  cursor: pointer;
+  transition: transform 0.2s;
+  image-rendering: pixelated;
+}
+
+.mg-pixel-dog:hover {
+  transform: scale(1.1) translateY(-4px);
+}
+
+/* 힌트 버블 */
+.mg-hint-bubble {
+  position: fixed;
+  bottom: 110px;
+  right: 24px;
+  z-index: 91;
+  max-width: 280px;
+  padding: 14px 16px;
+  background: rgba(15, 15, 15, 0.98);
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  color: #fca5a5;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 0 20px rgba(220, 38, 38, 0.3);
+}
+
+.mg-hint-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  right: 32px;
+  width: 14px;
+  height: 14px;
+  background: rgba(15, 15, 15, 0.98);
+  border-right: 1px solid rgba(220, 38, 38, 0.5);
+  border-bottom: 1px solid rgba(220, 38, 38, 0.5);
+  transform: rotate(45deg);
+}
+
+/* 헤더 제목 */
+.mg-title {
+  font-family: 'Courier New', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 8px;
+  color: #f5f5f5;
+  letter-spacing: 0.1em;
+}
+
+.mg-subtitle {
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 24px;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.05em;
+}
+
+/* 캘린더 (Stage1) */
+.mg-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 16px 0;
+}
+
+.mg-cal-head {
+  text-align: center;
+  font-size: 11px;
+  color: #888;
+  padding: 6px 0;
+  letter-spacing: 0.1em;
+}
+
+.mg-cal-day {
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-family: 'Courier New', monospace;
+  cursor: default;
+}
+
+.mg-cal-day.active {
+  border-color: rgba(220, 38, 38, 0.6);
+  background: rgba(220, 38, 38, 0.08);
+  color: #fca5a5;
+  cursor: pointer;
+  animation: mg-pulse-soft 2s infinite;
+}
+
+.mg-cal-day.active:hover {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fff;
+}
+
+.mg-cal-day.selected {
+  background: #dc2626;
+  color: #fff;
+  border-color: #fff;
+  box-shadow: 0 0 16px #dc2626;
+  animation: none;
+}
+
+@keyframes mg-pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 rgba(220, 38, 38, 0); }
+  50% { box-shadow: 0 0 12px rgba(220, 38, 38, 0.5); }
+}
+
+/* 출입 로그 테이블 (Stage2) */
+.mg-log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.mg-log-table th {
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: #fca5a5;
+  padding: 8px;
+  font-weight: normal;
+  letter-spacing: 0.1em;
+}
+
+.mg-log-table td {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px;
+  color: #ccc;
+  text-align: center;
+}
+
+.mg-log-table td.highlight {
+  background: rgba(220, 38, 38, 0.1);
+  color: #fca5a5;
+}
+
+/* 시간표 (Stage3) */
+.mg-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.mg-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  font-family: 'Courier New', monospace;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mg-slot:hover {
+  border-color: rgba(220, 38, 38, 0.5);
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.mg-slot.empty {
+  border-color: rgba(220, 38, 38, 0.4);
+  border-style: dashed;
+  color: #fca5a5;
+}
+
+.mg-slot.selected {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: #dc2626;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.4);
+}
+
+.mg-slot-time {
+  font-size: 14px;
+  letter-spacing: 0.1em;
+}
+
+.mg-slot-name {
+  font-size: 13px;
+  color: #999;
+}
+
+/* 엔딩 추천 카드 */
+.mg-theme-card {
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: rgba(15, 15, 15, 0.9);
+  padding: 18px;
+  font-family: 'Courier New', monospace;
+  transition: all 0.2s;
+}
+
+.mg-theme-card:hover {
+  border-color: #dc2626;
+  box-shadow: 0 0 16px rgba(220, 38, 38, 0.3);
+}

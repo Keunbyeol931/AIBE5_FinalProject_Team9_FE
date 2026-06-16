@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useMinigameSound } from '@/hooks/useMinigameSound';
 
 interface Props {
   onSubmit: (answer: string) => Promise<void>;
@@ -9,90 +10,124 @@ interface Props {
 }
 
 /**
- * 4단계 - 최종 달력. MMDD 4자리 입력.
- * 정답: "0702"
+ * 4단계 - MMDD 입력. 정답: "0702"
  */
-export default function Stage4FinalCalendar({
-  onSubmit,
-  attemptsLeft,
-  lastWrong,
-}: Props) {
-  const [month, setMonth] = useState('');
-  const [day, setDay] = useState('');
+export default function Stage4FinalCalendar({ onSubmit, attemptsLeft, lastWrong }: Props) {
+  const [mm, setMm] = useState('');
+  const [dd, setDd] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { playClick } = useMinigameSound();
 
   const handleSubmit = async () => {
-    if (month.length !== 2 || day.length !== 2 || submitting) return;
+    const answer = `${mm.padStart(2, '0')}${dd.padStart(2, '0')}`;
+    if (answer.length !== 4) return;
     setSubmitting(true);
-    await onSubmit(`${month}${day}`);
+    await onSubmit(answer);
     setSubmitting(false);
   };
 
-  const handleMonthChange = (v: string) => {
-    if (!/^\d{0,2}$/.test(v)) return;
-    setMonth(v);
-    if (v.length === 2) {
-      document.getElementById('day-input')?.focus();
-    }
-  };
+  const ready = mm.length > 0 && dd.length > 0;
+  void lastWrong;
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h2 className="mb-2 text-center text-2xl font-bold text-amber-100">
-        최종 단서
-      </h2>
-      <p className="mb-8 text-center text-sm text-gray-400">
-        모든 단서를 모아 마지막 날짜를 입력하라 (MM-DD)
-      </p>
+    <div className="mg-cctv-frame">
+      <span className="mg-corner-tr" />
+      <span className="mg-corner-bl" />
+      <span className="mg-corner-br" />
+      <div className="mg-cam-code">CAM-04 · FINAL_KEY</div>
+      <div className="mg-rec-badge">
+        <span className="mg-rec-dot" />
+        REC
+      </div>
 
-      <div className="mb-6 rounded-2xl bg-gradient-to-br from-gray-900 to-gray-800 p-8 shadow-2xl ring-1 ring-amber-900/40">
-        <div className="flex items-center justify-center gap-4">
-          <div>
-            <label className="mb-2 block text-center text-xs font-bold text-gray-400">
-              월 (MM)
-            </label>
+      <div style={{ paddingTop: 28 }}>
+        <h2 className="mg-title mg-glitch">최종 단서</h2>
+        <p className="mg-subtitle">▸ 모든 단서를 모아 마지막 날짜를 입력하라 (MM-DD)</p>
+
+        <div
+          style={{
+            border: '1px dashed rgba(220, 38, 38, 0.3)',
+            padding: '24px 16px',
+            margin: '20px 0',
+            background: 'rgba(0, 0, 0, 0.4)',
+            color: '#fca5a5',
+            fontFamily: "'Courier New', monospace",
+            fontSize: 12,
+            lineHeight: 1.8,
+            textAlign: 'center',
+            whiteSpace: 'pre-line',
+          }}
+        >
+          {'CAM-01 ▸ 마지막 방문일\nCAM-02 ▸ 출입 시간\nCAM-03 ▸ 사라진 시간대\n\n→ 그녀가 사라진 그 날'}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: 16,
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, color: '#fca5a5', letterSpacing: '0.15em', marginBottom: 6 }}>
+              MONTH
+            </div>
             <input
               type="text"
               inputMode="numeric"
               maxLength={2}
-              value={month}
-              onChange={(e) => handleMonthChange(e.target.value)}
-              placeholder="00"
-              className="h-20 w-24 rounded-xl bg-gray-950 text-center text-4xl font-mono font-bold text-amber-200 ring-1 ring-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              value={mm}
+              onChange={(e) => {
+                playClick();
+                setMm(e.target.value.replace(/\D/g, ''));
+              }}
+              placeholder="MM"
+              className="mg-input"
+              style={{ width: 80, fontSize: 24 }}
             />
           </div>
-          <div className="mt-8 text-4xl text-amber-400">/</div>
-          <div>
-            <label className="mb-2 block text-center text-xs font-bold text-gray-400">
-              일 (DD)
-            </label>
+          <div style={{ fontSize: 32, color: '#dc2626', paddingTop: 16 }}>/</div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, color: '#fca5a5', letterSpacing: '0.15em', marginBottom: 6 }}>
+              DAY
+            </div>
             <input
-              id="day-input"
               type="text"
               inputMode="numeric"
               maxLength={2}
-              value={day}
-              onChange={(e) => /^\d{0,2}$/.test(e.target.value) && setDay(e.target.value)}
-              placeholder="00"
-              className="h-20 w-24 rounded-xl bg-gray-950 text-center text-4xl font-mono font-bold text-amber-200 ring-1 ring-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              value={dd}
+              onChange={(e) => {
+                playClick();
+                setDd(e.target.value.replace(/\D/g, ''));
+              }}
+              placeholder="DD"
+              className="mg-input"
+              style={{ width: 80, fontSize: 24 }}
             />
           </div>
         </div>
-      </div>
 
-      <div className="flex flex-col items-center gap-3">
-        {lastWrong && (
-          <p className="text-sm text-red-400">
-            오답입니다. {attemptsLeft !== null && `남은 시도: ${attemptsLeft}회`}
-          </p>
+        {attemptsLeft !== null && (
+          <div className="mg-attempts">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className={`mg-attempt-dot ${i >= attemptsLeft ? 'used' : ''}`}>
+                ✕
+              </span>
+            ))}
+          </div>
         )}
-        <button
-          onClick={handleSubmit}
-          disabled={month.length !== 2 || day.length !== 2 || submitting}
-          className="rounded-lg bg-amber-500 px-10 py-3 font-bold text-gray-900 shadow-lg hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-gray-500"
-        >
-          {submitting ? '확인 중...' : '진실을 밝힌다'}
-        </button>
+
+        <div style={{ textAlign: 'center', marginTop: 20 }}>
+          <button
+            onClick={handleSubmit}
+            disabled={!ready || submitting}
+            className="mg-btn mg-btn-primary"
+          >
+            ▸ 진실을 밝힌다
+          </button>
+        </div>
       </div>
     </div>
   );

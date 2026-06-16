@@ -7,20 +7,18 @@ interface Props {
 }
 
 export default function MinigameTimer({ minutes, seconds, expired }: Props) {
-  const padded = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  const urgent = minutes === 0 && seconds <= 30;
+  const totalSec = minutes * 60 + seconds;
+  const danger = totalSec <= 60 && !expired;
+  const display = expired
+    ? '00:00'
+    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
   return (
-    <div
-      className={`fixed top-4 right-4 z-50 rounded-lg px-4 py-2 font-mono text-2xl font-bold shadow-lg backdrop-blur-sm ${
-        expired
-          ? 'bg-red-900/80 text-red-200'
-          : urgent
-          ? 'bg-red-800/80 text-white animate-pulse'
-          : 'bg-black/70 text-amber-200'
-      }`}
-    >
-      ⏱ {padded}
+    <div className="mg-timer">
+      <div className="mg-timer-label">▸ REMAINING</div>
+      <div className={`mg-timer-display ${danger || expired ? 'mg-timer-danger' : ''}`}>
+        {display}
+      </div>
     </div>
   );
 }

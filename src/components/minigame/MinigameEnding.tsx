@@ -10,6 +10,7 @@ import type {
   MinigameCompleteResponse,
   RecommendedTheme,
 } from '@/types/minigame';
+import { useMinigameSound } from '@/hooks/useMinigameSound';
 
 interface Props {
   playToken: string;
@@ -20,6 +21,7 @@ export default function MinigameEnding({ playToken, onRestart }: Props) {
   const [completion, setCompletion] = useState<MinigameCompleteResponse | null>(null);
   const [themes, setThemes] = useState<RecommendedTheme[]>([]);
   const [loading, setLoading] = useState(true);
+  const { playStageClear } = useMinigameSound();
 
   useEffect(() => {
     (async () => {
@@ -30,18 +32,30 @@ export default function MinigameEnding({ playToken, onRestart }: Props) {
         ]);
         setCompletion(comp);
         setThemes(rec.themes);
+        if (comp.status === 'CLEARED') playStageClear();
       } catch (e) {
         console.error(e);
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playToken]);
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-amber-200">
-        결과 정리 중...
+      <div
+        style={{
+          display: 'flex',
+          minHeight: '60vh',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#fca5a5',
+          fontFamily: "'Courier New', monospace",
+          letterSpacing: '0.2em',
+        }}
+      >
+        ▸ DECODING...
       </div>
     );
   }
@@ -52,64 +66,128 @@ export default function MinigameEnding({ playToken, onRestart }: Props) {
     : '-';
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="mb-10 rounded-2xl bg-gradient-to-br from-gray-900 to-gray-800 p-10 text-center shadow-2xl ring-1 ring-amber-900/40">
-        <div className="mb-4 text-6xl">{cleared ? '🎉' : '⏱'}</div>
-        <h2 className="mb-2 text-3xl font-bold text-amber-100">
-          {cleared ? '진실을 밝혔습니다' : '시간 초과'}
-        </h2>
-        {cleared && (
-          <p className="mb-6 text-gray-300">
-            소요 시간: <span className="font-mono font-bold text-amber-300">{durationMin}</span>
-          </p>
-        )}
-        <div className="flex justify-center gap-3">
-          <Link
-            href="/"
-            className="rounded-lg bg-gray-700 px-6 py-3 font-bold text-amber-100 hover:bg-gray-600"
+    <div style={{ width: '100%', maxWidth: 900 }}>
+      <div className="mg-cctv-frame" style={{ marginBottom: 32 }}>
+        <span className="mg-corner-tr" />
+        <span className="mg-corner-bl" />
+        <span className="mg-corner-br" />
+        <div className="mg-cam-code">{cleared ? '◆ CASE CLOSED' : '✕ CASE FAILED'}</div>
+        <div className="mg-rec-badge">
+          <span className="mg-rec-dot" />
+          END
+        </div>
+
+        <div style={{ paddingTop: 32, textAlign: 'center' }}>
+          <div
+            style={{
+              fontSize: 11,
+              letterSpacing: '0.3em',
+              color: cleared ? '#22c55e' : '#ef4444',
+              marginBottom: 8,
+            }}
           >
-            메인으로
-          </Link>
-          <button
-            onClick={onRestart}
-            className="rounded-lg bg-amber-500 px-6 py-3 font-bold text-gray-900 hover:bg-amber-400"
-          >
-            다시 도전
-          </button>
+            [ {cleared ? 'TRUTH REVEALED' : 'TIME EXPIRED'} ]
+          </div>
+          <h2 className="mg-title mg-glitch" style={{ fontSize: 32, marginBottom: 16 }}>
+            {cleared ? '진실을 밝혔습니다' : '당신도 사라졌습니다'}
+          </h2>
+          {cleared && (
+            <div
+              style={{
+                margin: '20px 0',
+                padding: '14px 20px',
+                border: '1px dashed rgba(220, 38, 38, 0.3)',
+                background: 'rgba(0, 0, 0, 0.4)',
+                color: '#fca5a5',
+                fontFamily: "'Courier New', monospace",
+                fontSize: 13,
+                letterSpacing: '0.1em',
+                display: 'inline-block',
+              }}
+            >
+              ▸ ELAPSED TIME: <span style={{ color: '#fff', fontWeight: 700 }}>{durationMin}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 24 }}>
+            <Link href="/" className="mg-btn">
+              메인으로
+            </Link>
+            <button onClick={onRestart} className="mg-btn mg-btn-primary">
+              ▸ 다시 도전
+            </button>
+          </div>
         </div>
       </div>
 
       {themes.length > 0 && (
         <div>
-          <h3 className="mb-4 text-xl font-bold text-amber-100">추천 테마</h3>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div
+            style={{
+              fontSize: 12,
+              letterSpacing: '0.3em',
+              color: '#ef4444',
+              textAlign: 'center',
+              marginBottom: 16,
+              fontFamily: "'Courier New', monospace",
+            }}
+          >
+            ▸ NEXT CASES
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 16,
+            }}
+          >
             {themes.map((t) => (
               <Link
                 key={t.themeId}
                 href={`/themes/${t.themeId}`}
-                className="overflow-hidden rounded-xl bg-gray-800 shadow-lg ring-1 ring-gray-700 transition-transform hover:scale-105"
+                className="mg-theme-card"
+                style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
               >
-                {t.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={t.thumbnailUrl}
-                    alt={t.title}
-                    className="h-40 w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-40 w-full items-center justify-center bg-gray-700 text-4xl">
-                    🎭
+                <div
+                  style={{
+                    height: 120,
+                    background:
+                      'linear-gradient(135deg, rgba(220,38,38,0.2), rgba(0,0,0,0.6))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 40,
+                    marginBottom: 12,
+                    border: '1px solid rgba(220,38,38,0.2)',
+                  }}
+                >
+                  🎭
+                </div>
+                <div
+                  style={{
+                    color: '#f5f5f5',
+                    fontSize: 14,
+                    fontWeight: 700,
+                    marginBottom: 4,
+                    letterSpacing: '0.05em',
+                  }}
+                >
+                  {t.title}
+                </div>
+                {t.branchName && (
+                  <div style={{ color: '#888', fontSize: 11, marginBottom: 8 }}>
+                    {t.branchName}
                   </div>
                 )}
-                <div className="p-4">
-                  <div className="font-bold text-amber-100">{t.title}</div>
-                  {t.branchName && (
-                    <div className="text-xs text-gray-400">{t.branchName}</div>
-                  )}
-                  <div className="mt-2 flex justify-between text-xs text-gray-400">
-                    <span>난이도 {t.difficulty}/5</span>
-                    {t.rating !== null && <span>★ {t.rating.toFixed(1)}</span>}
-                  </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 11,
+                    color: '#fca5a5',
+                  }}
+                >
+                  <span>난이도 {'★'.repeat(t.difficulty)}</span>
+                  {t.rating !== null && <span>{t.rating.toFixed(1)}</span>}
                 </div>
               </Link>
             ))}
